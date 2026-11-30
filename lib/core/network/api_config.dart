@@ -5,8 +5,8 @@ import '../../core/storage/local_store.dart';
 
 abstract final class ApiConfig {
   static const _override = String.fromEnvironment('API_BASE_URL');
-  static const _defaultAndroidUrl = 'http://192.168.18.13:8080';
-  static const _defaultUrl = 'http://localhost:8080';
+  static const _defaultAndroidUrl = 'https://api.kawangizi.my.id';
+  static const _defaultUrl = 'https://api.kawangizi.my.id';
 
   static Future<void> initialize() async {
     final stored = await LocalStore.getBaseUrl();

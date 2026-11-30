@@ -7,6 +7,7 @@ import 'package:kawangizi_mobile/core/theme/app_colors.dart';
 import 'package:kawangizi_mobile/core/utils/initials.dart';
 import 'package:kawangizi_mobile/shared/widgets/feature_header.dart';
 import 'package:kawangizi_mobile/features/auth/presentation/auth_controller.dart';
+import 'package:kawangizi_mobile/core/network/api_client.dart';
 import 'package:kawangizi_mobile/core/network/api_config.dart';
 
 class ProfileScreen extends StatefulWidget {
@@ -295,7 +296,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               controller: controller,
               decoration: const InputDecoration(
                 labelText: 'Base URL',
-                hintText: 'http://192.168.100.178:8080',
+                hintText: 'https://api.kawangizi.my.id',
                 border: OutlineInputBorder(),
                 prefixIcon: Icon(LucideIcons.server),
               ),
@@ -304,7 +305,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ),
             const SizedBox(height: 12),
             Text(
-              'Contoh: http://192.168.100.178:8080 atau https://api.domain.com',
+              'Contoh: https://api.kawangizi.my.id atau http://192.168.18.13:8080',
               style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
             ),
           ],
@@ -320,12 +321,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
               if (url.isNotEmpty) {
                 await ApiConfig.setBaseUrl(url);
                 if (mounted) {
-                  Navigator.pop(ctx);
-                  setState(() {});
-                  messenger.showSnackBar(
-                    SnackBar(content: Text('Server diubah ke: $url'), backgroundColor: AppColors.primary),
-                  );
+                  try {
+                    context.read<ApiClient>().updateBaseUrl(url);
+                  } catch (_) {}
                 }
+                if (!ctx.mounted) return;
+                Navigator.pop(ctx);
+                if (!mounted) return;
+                setState(() {});
+                messenger.showSnackBar(
+                  SnackBar(content: Text('Server diubah ke: $url'), backgroundColor: AppColors.primary),
+                );
               }
             },
             child: const Text('Simpan'),

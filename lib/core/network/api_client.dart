@@ -123,6 +123,12 @@ class ApiClient {
     return client;
   }
 
+  void updateBaseUrl(String url) {
+    final cleaned = url.trim().replaceAll(RegExp(r'/+$'), '');
+    _dio.options.baseUrl = cleaned;
+    _refreshDio.options.baseUrl = cleaned;
+  }
+
   Future<Response<dynamic>> get(String path, {Map<String, dynamic>? query}) {
     return _dio.get(path, queryParameters: query);
   }
