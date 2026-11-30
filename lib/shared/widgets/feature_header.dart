@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:lucide_icons/lucide_icons.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
 import 'package:kawangizi_mobile/core/theme/app_colors.dart';
@@ -126,7 +126,7 @@ class FeatureHeader extends StatelessWidget {
           // Profile Avatar Button
           ProfileAvatarButton(
             name: userName,
-            onTap: onOpenProfile ?? () => context.go('/profile'),
+            onTap: onOpenProfile ?? () => context.go('/validator/profile'),
           ),
         ],
       ),
@@ -150,10 +150,11 @@ class ProfileAvatarButton extends StatelessWidget {
     final auth = context.read<AuthController>();
     final user = auth.user;
     final displayName = user?.fullName ?? name;
-    final roleTitle = user?.role == 'guest' ? 'Mode Tamu' : 'Guru Validator';
+    const roleTitle = 'Guru Validator';
 
     showModalBottomSheet(
       context: context,
+      useRootNavigator: true,
       backgroundColor: Colors.transparent,
       builder: (ctx) => Container(
         padding: const EdgeInsets.all(20),
@@ -209,6 +210,7 @@ class ProfileAvatarButton extends StatelessWidget {
                 Navigator.pop(ctx);
                 final confirm = await showDialog<bool>(
                   context: context,
+                  useRootNavigator: true,
                   builder: (dCtx) => AlertDialog(
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
                     title: const Text('Keluar dari Akun?'),

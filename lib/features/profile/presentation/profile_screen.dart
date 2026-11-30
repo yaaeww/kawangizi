@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:lucide_icons/lucide_icons.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
 import 'package:kawangizi_mobile/core/theme/app_colors.dart';
@@ -32,6 +32,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
     showModalBottomSheet(
       context: context,
+      useRootNavigator: true,
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
@@ -148,7 +149,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 FeatureHeader(
                   title: 'Profil Pengguna',
                   onOpenProfile: null,
-                  onExit: () => context.go('/'),
+                  onExit: () => context.go('/validator'),
                 ),
                 Expanded(
                   child: SingleChildScrollView(
@@ -170,9 +171,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               const SizedBox(height: 16),
                               Text(user?.fullName ?? 'User', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: AppColors.text)),
                               const SizedBox(height: 4),
-                              Text(
-                                user?.role == 'guest' ? 'Mode Tamu (Pratinjau)' : 'Validator Lapangan (Guru & Staf)',
-                                style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
+                              const Text(
+                                'Validator Lapangan (Guru & Staf)',
+                                style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
                               ),
                               const SizedBox(height: 12),
                               Container(
@@ -230,7 +231,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             ),
                           ),
                         ),
-                        const SizedBox(height: 24),
+                        const SizedBox(height: 110),
                       ],
                     ),
                   ),

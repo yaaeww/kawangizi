@@ -63,14 +63,6 @@ class BackendUser {
         if (sppgId != null) 'sppgId': sppgId,
         if (status != null) 'status': status,
       };
-
-  static const guest = BackendUser(
-    id: 'guest-preview',
-    fullName: 'Mode Tamu',
-    email: 'tamu@kawangizi.id',
-    role: 'guest',
-    schoolName: 'Pratinjau Publik',
-  );
 }
 
 class AuthPayload {

@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:lucide_icons/lucide_icons.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
 import 'package:kawangizi_mobile/core/theme/app_colors.dart';
+import 'package:kawangizi_mobile/core/utils/media_image_helper.dart';
 import 'package:kawangizi_mobile/features/auth/presentation/auth_controller.dart'
     show AuthController;
 import 'package:kawangizi_mobile/shared/widgets/delete_confirmation_dialog.dart';
@@ -122,7 +123,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
                 // Top App Bar Header (Exact Title: "Komunitas")
                 FeatureHeader(
                   title: 'Komunitas',
-                  onOpenProfile: () => context.go('/profile'),
+                  onOpenProfile: () => context.go('/validator/profile'),
                 ),
 
                 Expanded(
@@ -185,7 +186,9 @@ class _CommunityScreenState extends State<CommunityScreen> {
                                   child: _PostCard(
                                     post: post,
                                     currentUserId: auth.user?.id,
-                                    onTap: () => context.go('/community/thread/${post.id}'),
+                                    onTap: () => context.go(
+                                      '/validator/komunitas/thread/${post.id}',
+                                    ),
                                     onLike: () => context.read<CommunityController>().toggleLikePost(post.id),
                                     onEdit: () => _handleEditPost(post),
                                     onDelete: () => _handleDeletePost(post),
@@ -652,12 +655,11 @@ class _PostCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(12),
                   child: Stack(
                     children: [
-                      Image.network(
-                        post.mediaUri!,
-                        height: 160,
+                      PostMediaImage(
+                        uri: post.mediaUri!,
+                        height: 180,
                         width: double.infinity,
                         fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => const SizedBox.shrink(),
                       ),
                       Positioned(
                         bottom: 8,

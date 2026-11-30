@@ -8,13 +8,11 @@ class CustomBottomTabBar extends StatelessWidget {
     required this.currentIndex,
     required this.onTap,
     required this.tabs,
-    this.isGuest = false,
   });
 
   final int currentIndex;
   final ValueChanged<int> onTap;
   final List<TabDef> tabs;
-  final bool isGuest;
 
   @override
   Widget build(BuildContext context) {

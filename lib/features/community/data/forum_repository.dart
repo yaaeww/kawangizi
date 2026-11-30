@@ -44,20 +44,18 @@ class ForumRepository {
         final body = res.data;
         if (body is Map && body['data'] != null) {
           final dataObj = body['data'];
-          final List postList = dataObj is Map && dataObj['posts'] is List
-              ? dataObj['posts']
-              : (dataObj is List ? dataObj : []);
+          final List postList = dataObj is Map
+              ? ((dataObj['items'] ?? dataObj['posts']) as List? ?? const [])
+              : (dataObj is List ? dataObj : const []);
 
           final posts = postList
               .map((e) => _postFromJson(Map<String, dynamic>.from(e as Map)))
               .toList();
 
-          if (posts.isNotEmpty) {
-            if (page == 1) {
-              await savePosts(posts);
-            }
-            return posts;
+          if (page == 1) {
+            await savePosts(posts);
           }
+          return posts;
         }
       } catch (err) {
         debugPrint('[ForumRepository] Error fetching posts from VPS: $err. Falling back to local cache.');
@@ -125,12 +123,13 @@ class ForumRepository {
 
     if (_api != null) {
       try {
+        final hasMedia = mediaUri != null && mediaUri.trim().isNotEmpty;
         final res = await _api.post('/api/v1/posts', data: {
           'title': title.trim(),
           'content': content.trim(),
           'tag': tag,
-          'mediaUri': mediaUri ?? '',
-          'mediaType': mediaType ?? 'image',
+          if (hasMedia) 'mediaUri': mediaUri.trim(),
+          if (hasMedia) 'mediaType': mediaType ?? 'image',
         });
         if (res.data is Map && res.data['data'] is Map) {
           newPost = _postFromJson(Map<String, dynamic>.from(res.data['data']));
@@ -350,6 +349,67 @@ class ForumRepository {
     await addComment(postId, content, author, school, authorId, parentId: commentId);
   }
 
+  /// Menghapus komentar atau balasan milik pengguna sendiri
+  Future<void> deleteComment(
+    String postId,
+    String commentId, {
+    String? replyId,
+  }) async {
+    if (_api != null) {
+      try {
+        final targetId = replyId ?? commentId;
+        await _api.delete('/api/v1/posts/$postId/comments/$targetId');
+      } catch (err) {
+        debugPrint('[ForumRepository] Error deleting comment on VPS: $err');
+      }
+    }
+
+    final posts = await getPosts();
+    final updated = posts.map((post) {
+      if (post.id != postId) return post;
+      final updatedComments = replyId != null
+          ? post.comments.map((c) {
+              if (c.id != commentId) return c;
+              return CommunityComment(
+                id: c.id,
+                postId: c.postId,
+                author: c.author,
+                school: c.school,
+                authorId: c.authorId,
+                timeAgo: c.timeAgo,
+                createdAt: c.createdAt,
+                content: c.content,
+                likesCount: c.likesCount,
+                isLiked: c.isLiked,
+                replies: c.replies.where((r) => r.id != replyId).toList(),
+              );
+            }).toList()
+          : post.comments.where((c) => c.id != commentId).toList();
+
+      return CommunityPost(
+        id: post.id,
+        author: post.author,
+        school: post.school,
+        authorId: post.authorId,
+        timeAgo: post.timeAgo,
+        createdAt: post.createdAt,
+        tag: post.tag,
+        tagColor: post.tagColor,
+        tagBg: post.tagBg,
+        title: post.title,
+        content: post.content,
+        mediaUri: post.mediaUri,
+        mediaType: post.mediaType,
+        likesCount: post.likesCount,
+        isLiked: post.isLiked,
+        isPinned: post.isPinned,
+        comments: updatedComments,
+      );
+    }).toList();
+
+    await savePosts(updated);
+  }
+
   CommunityPost _postFromJson(Map<String, dynamic> json) {
     return CommunityPost(
       id: json['id']?.toString() ?? '',
@@ -363,7 +423,9 @@ class ForumRepository {
       tagBg: json['tagBg']?.toString() ?? '#DBEAFE',
       title: json['title']?.toString() ?? '',
       content: json['content']?.toString() ?? '',
-      mediaUri: json['mediaUri']?.toString(),
+      mediaUri: (json['mediaUri']?.toString().trim().isNotEmpty ?? false)
+          ? json['mediaUri'].toString().trim()
+          : null,
       mediaType: json['mediaType']?.toString() ?? 'image',
       likesCount: (json['likesCount'] as num?)?.toInt() ?? 0,
       isLiked: json['isLiked'] as bool? ?? false,

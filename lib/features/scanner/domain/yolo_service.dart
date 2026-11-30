@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -93,12 +92,15 @@ class YoloService {
     }
   }
 
-  /// Menjalankan inferensi lokal pada file gambar
-  Future<List<YoloDetection>> detectFromFile(File imageFile, {double confidenceThreshold = 0.35, double iouThreshold = 0.45}) async {
+  /// Menjalankan inferensi lokal pada byte gambar (aman untuk web & native).
+  Future<List<YoloDetection>> detectFromBytes(
+    Uint8List bytes, {
+    double confidenceThreshold = 0.35,
+    double iouThreshold = 0.45,
+  }) async {
     if (!_isInitialized) await initialize();
 
     try {
-      final bytes = await imageFile.readAsBytes();
       final decodedImage = img.decodeImage(bytes);
       if (decodedImage == null) return _generateHeuristicTrayDetections();
 

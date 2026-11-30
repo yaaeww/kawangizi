@@ -280,6 +280,62 @@ class CommunityController extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> deleteComment(
+    String postId,
+    String commentId, {
+    String? replyId,
+  }) async {
+    await _forumRepository.deleteComment(postId, commentId, replyId: replyId);
+    _posts = _posts.map((post) {
+      if (post.id != postId) return post;
+      final updatedComments = replyId != null
+          ? post.comments.map((c) {
+              if (c.id != commentId) return c;
+              return CommunityComment(
+                id: c.id,
+                postId: c.postId,
+                author: c.author,
+                school: c.school,
+                authorId: c.authorId,
+                timeAgo: c.timeAgo,
+                createdAt: c.createdAt,
+                content: c.content,
+                likesCount: c.likesCount,
+                isLiked: c.isLiked,
+                replies: c.replies.where((r) => r.id != replyId).toList(),
+              );
+            }).toList()
+          : post.comments.where((c) => c.id != commentId).toList();
+
+      return CommunityPost(
+        id: post.id,
+        author: post.author,
+        school: post.school,
+        authorId: post.authorId,
+        timeAgo: post.timeAgo,
+        createdAt: post.createdAt,
+        tag: post.tag,
+        tagColor: post.tagColor,
+        tagBg: post.tagBg,
+        title: post.title,
+        content: post.content,
+        mediaUri: post.mediaUri,
+        mediaType: post.mediaType,
+        likesCount: post.likesCount,
+        isLiked: post.isLiked,
+        isPinned: post.isPinned,
+        comments: updatedComments,
+      );
+    }).toList();
+    if (_activeThreadPost?.id == postId) {
+      _activeThreadPost = _posts.firstWhere(
+        (p) => p.id == postId,
+        orElse: () => _activeThreadPost!,
+      );
+    }
+    notifyListeners();
+  }
+
   Future<void> toggleLikeComment(String postId, String commentId) async {
     _posts = _posts.map((post) {
       if (post.id == postId) {

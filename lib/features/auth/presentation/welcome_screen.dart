@@ -1,9 +1,7 @@
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:lucide_icons/lucide_icons.dart';
-import 'package:provider/provider.dart';
-
-import 'auth_controller.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 const String _bentoMealImage =
     'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=1000&q=80';
@@ -36,7 +34,6 @@ class WelcomeScreen extends StatefulWidget {
 class _WelcomeScreenState extends State<WelcomeScreen> {
   final _pageController = PageController(viewportFraction: 0.94);
   int _activeSlide = 0;
-  bool _isGuestLoading = false;
 
   static const _slides = [
     _FeatureSlide(
@@ -70,20 +67,6 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
 
   void _navigateLogin() => context.go('/login');
 
-  Future<void> _handleGuestExplore(AuthController auth) async {
-    setState(() => _isGuestLoading = true);
-    try {
-      await auth.loginAsGuest();
-      if (!mounted) return;
-      context.go('/');
-    } catch (_) {
-      if (!mounted) return;
-      _navigateLogin();
-    } finally {
-      if (mounted) setState(() => _isGuestLoading = false);
-    }
-  }
-
   void _showSopDialog() {
     showModalBottomSheet(
       context: context,
@@ -102,8 +85,6 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final auth = context.read<AuthController>();
-
     return Scaffold(
       backgroundColor: const Color(0xFFF9F8F6),
       body: SafeArea(
@@ -698,70 +679,28 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                   ),
                   const SizedBox(height: 10),
 
-                  // 2. Secondary Buttons Row: Side-by-side
-                  Row(
-                    children: [
-                      Expanded(
-                        child: SizedBox(
-                          height: 42,
-                          child: OutlinedButton(
-                            onPressed: _isGuestLoading
-                                ? null
-                                : () => _handleGuestExplore(auth),
-                            style: OutlinedButton.styleFrom(
-                              backgroundColor: const Color(0xFFEFF6FF),
-                              side: const BorderSide(color: Color(0xFFDBEAFE)),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(14),
-                              ),
-                              padding: EdgeInsets.zero,
-                            ),
-                            child: _isGuestLoading
-                                ? const SizedBox(
-                                    width: 18,
-                                    height: 18,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                      color: Color(0xFF2563EB),
-                                    ),
-                                  )
-                                : const Text(
-                                    'Eksplorasi Mode Tamu',
-                                    style: TextStyle(
-                                      fontSize: 12.5,
-                                      fontWeight: FontWeight.w600,
-                                      color: Color(0xFF2563EB),
-                                    ),
-                                  ),
-                          ),
+                  // 2. Secondary Button: Panduan & SOP MBG
+                  SizedBox(
+                    width: double.infinity,
+                    height: 44,
+                    child: OutlinedButton(
+                      onPressed: _showSopDialog,
+                      style: OutlinedButton.styleFrom(
+                        backgroundColor: const Color(0xFFF8FAFC),
+                        side: const BorderSide(color: Color(0xFFE2E8F0)),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
                         ),
                       ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: SizedBox(
-                          height: 42,
-                          child: OutlinedButton(
-                            onPressed: _showSopDialog,
-                            style: OutlinedButton.styleFrom(
-                              backgroundColor: const Color(0xFFF8FAFC),
-                              side: const BorderSide(color: Color(0xFFE2E8F0)),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(14),
-                              ),
-                              padding: EdgeInsets.zero,
-                            ),
-                            child: const Text(
-                              'Panduan & SOP MBG',
-                              style: TextStyle(
-                                fontSize: 12.5,
-                                fontWeight: FontWeight.w600,
-                                color: Color(0xFF475569),
-                              ),
-                            ),
-                          ),
+                      child: const Text(
+                        'Panduan & SOP MBG',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: Color(0xFF475569),
                         ),
                       ),
-                    ],
+                    ),
                   ),
                   const SizedBox(height: 22),
 

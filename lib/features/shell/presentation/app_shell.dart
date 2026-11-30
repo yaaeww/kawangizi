@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:lucide_icons/lucide_icons.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'package:kawangizi_mobile/core/theme/app_colors.dart';
 import 'package:kawangizi_mobile/features/auth/presentation/auth_controller.dart';
@@ -23,16 +23,8 @@ class AppShell extends StatelessWidget {
     TabDef(key: 'community', label: 'Komunitas', icon: LucideIcons.users, hint: 'Forum komunikasi sesama guru validator'),
   ];
 
-  static const _guestTabs = [
-    TabDef(key: 'scanner', label: 'Skrining', icon: LucideIcons.camera, hint: 'Pindai boks & evaluasi gizi AI'),
-    TabDef(key: 'community', label: 'Komunitas', icon: LucideIcons.users, hint: 'Forum komunikasi sesama guru validator'),
-  ];
-
   @override
   Widget build(BuildContext context) {
-    final isGuest = auth.isGuest;
-    final tabs = isGuest ? _guestTabs : _validatorTabs;
-
     return Scaffold(
       backgroundColor: AppColors.background,
       body: Stack(
@@ -49,31 +41,12 @@ class AppShell extends StatelessWidget {
             bottom: 0,
             child: CustomBottomTabBar(
               currentIndex: navigationShell.currentIndex,
-              onTap: (index) => _onTabTapped(index, tabs),
-              tabs: tabs,
-              isGuest: isGuest,
+              onTap: (index) => navigationShell.goBranch(index),
+              tabs: _validatorTabs,
             ),
           ),
         ],
       ),
     );
-  }
-
-  void _onTabTapped(int index, List<TabDef> tabs) {
-    final target = tabs[index].key;
-    final isGuest = auth.isGuest;
-
-    if (isGuest) {
-      if (target == 'home') {
-        navigationShell.goBranch(1);
-        return;
-      }
-      if (target == 'history') {
-        navigationShell.goBranch(1);
-        return;
-      }
-    }
-
-    navigationShell.goBranch(index);
   }
 }

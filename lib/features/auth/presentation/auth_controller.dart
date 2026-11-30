@@ -19,7 +19,6 @@ class AuthController extends ChangeNotifier {
   BackendUser? get user => _user;
   List<String> get permissions => _permissions;
   bool get loading => _loading;
-  bool get isGuest => _user?.isGuest == true;
   bool get isAuthenticated => _user != null;
 
   Future<void> _bootstrap() async {
@@ -42,13 +41,6 @@ class AuthController extends ChangeNotifier {
 
   Future<void> login(String email, String password) async {
     final payload = await _authRepository.login(email.trim(), password);
-    _user = payload.user;
-    _permissions = payload.permissions;
-    notifyListeners();
-  }
-
-  Future<void> loginAsGuest() async {
-    final payload = await _authRepository.loginAsGuest();
     _user = payload.user;
     _permissions = payload.permissions;
     notifyListeners();

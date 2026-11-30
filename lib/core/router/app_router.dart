@@ -33,6 +33,7 @@ GoRouter createRouter(AuthController auth) {
         parentNavigatorKey: _rootNavigatorKey,
         builder: (_, __) => const LoginScreen(),
       ),
+      // Validator shell routes (matching website /validator/*)
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) => AppShell(
           navigationShell: navigationShell,
@@ -42,7 +43,7 @@ GoRouter createRouter(AuthController auth) {
           StatefulShellBranch(
             routes: [
               GoRoute(
-                path: '/',
+                path: '/validator',
                 builder: (_, __) => const DashboardScreen(),
               ),
             ],
@@ -50,7 +51,7 @@ GoRouter createRouter(AuthController auth) {
           StatefulShellBranch(
             routes: [
               GoRoute(
-                path: '/scanner',
+                path: '/validator/scan',
                 builder: (_, __) => const ScannerScreen(),
               ),
             ],
@@ -58,7 +59,7 @@ GoRouter createRouter(AuthController auth) {
           StatefulShellBranch(
             routes: [
               GoRoute(
-                path: '/history',
+                path: '/validator/history',
                 builder: (_, __) => const HistoryScreen(),
               ),
             ],
@@ -66,17 +67,17 @@ GoRouter createRouter(AuthController auth) {
           StatefulShellBranch(
             routes: [
               GoRoute(
-                path: '/community',
+                path: '/validator/komunitas',
                 builder: (_, __) => const CommunityScreen(),
               ),
               GoRoute(
-                path: '/community/thread/:id',
+                path: '/validator/komunitas/thread/:id',
                 builder: (context, state) => ThreadDetailScreen(
                   postId: state.pathParameters['id']!,
                 ),
               ),
               GoRoute(
-                path: '/community/create',
+                path: '/validator/komunitas/create',
                 builder: (context, _) => CreatePostSheet(
                   onClose: () => context.pop(),
                   onSubmit: () => context.pop(),
@@ -87,7 +88,7 @@ GoRouter createRouter(AuthController auth) {
           StatefulShellBranch(
             routes: [
               GoRoute(
-                path: '/profile',
+                path: '/validator/profile',
                 builder: (_, __) => const ProfileScreen(),
               ),
             ],
@@ -95,12 +96,12 @@ GoRouter createRouter(AuthController auth) {
         ],
       ),
       GoRoute(
-        path: '/handover',
+        path: '/validator/handover',
         parentNavigatorKey: _rootNavigatorKey,
         builder: (_, __) => const HandoverScreen(),
       ),
       GoRoute(
-        path: '/incident',
+        path: '/validator/incidents',
         parentNavigatorKey: _rootNavigatorKey,
         builder: (_, __) => const IncidentScreen(),
       ),
@@ -115,21 +116,33 @@ GoRouter createRouter(AuthController auth) {
       }
 
       final isLoggedIn = user != null;
-      final isGuest = user?.isGuest == true;
-
       final isAuthPage = location == '/welcome' || location == '/login';
 
       if (!isLoggedIn) {
         return isAuthPage ? null : '/welcome';
       }
 
-      if (isAuthPage) return '/';
-
-      // Guest restrictions
-      if (isGuest) {
-        final allowed = ['/scanner', '/community', '/profile'];
-        final isAllowed = allowed.any((p) => location.startsWith(p));
-        if (!isAllowed) return '/scanner';
+      // Validator role
+      if (isAuthPage || location == '/' || location.startsWith('/guest')) {
+        return '/validator';
+      }
+      if (location == '/scanner' || location == '/scan') {
+        return '/validator/scan';
+      }
+      if (location == '/history') {
+        return '/validator/history';
+      }
+      if (location == '/community' || location == '/komunitas') {
+        return '/validator/komunitas';
+      }
+      if (location == '/profile') {
+        return '/validator/profile';
+      }
+      if (location == '/handover') {
+        return '/validator/handover';
+      }
+      if (location == '/incident' || location == '/incidents') {
+        return '/validator/incidents';
       }
 
       return null;

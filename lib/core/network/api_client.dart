@@ -19,6 +19,13 @@ class ApiException implements Exception {
 String apiErrorMessage(Object error) {
   if (error is ApiException) return error.message;
   if (error is DioException) {
+    final status = error.response?.statusCode;
+    if (status == 401) {
+      return 'Sesi berakhir. Silakan login kembali sebagai validator.';
+    }
+    if (status == 502) {
+      return 'Layanan AI belum aktif. Coba lagi beberapa saat.';
+    }
     final data = error.response?.data;
     if (data is Map) {
       final message = data['error'] ?? data['message'];

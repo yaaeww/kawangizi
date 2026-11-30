@@ -1,8 +1,12 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
-import 'package:lucide_icons/lucide_icons.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
 import 'package:kawangizi_mobile/core/theme/app_colors.dart';
+import 'package:kawangizi_mobile/core/utils/media_image_helper.dart';
 import 'package:kawangizi_mobile/features/auth/presentation/auth_controller.dart' show AuthController;
 import '../domain/community_models.dart' show CommunityPost, availableTags, communityTagConfigs;
 import '../presentation/community_controller.dart' show CommunityController;
@@ -26,9 +30,12 @@ class CreatePostSheet extends StatefulWidget {
 class _CreatePostSheetState extends State<CreatePostSheet> {
   final TextEditingController _titleController = TextEditingController();
   final TextEditingController _contentController = TextEditingController();
+  final ImagePicker _picker = ImagePicker();
   String _selectedTag = availableTags[0];
   String? _mediaUri;
   String _mediaType = 'image';
+  int? _mediaSizeKb;
+  bool _compressingMedia = false;
   bool _submitting = false;
   String? _errorMsg;
 
@@ -52,6 +59,36 @@ class _CreatePostSheetState extends State<CreatePostSheet> {
   }
 
   bool get isEditing => widget.editingPost != null;
+
+  Future<void> _pickAndCompressImage(ImageSource source) async {
+    setState(() => _errorMsg = null);
+    try {
+      final picked = await _picker.pickImage(source: source);
+      if (picked == null || !mounted) return;
+      setState(() => _compressingMedia = true);
+
+      final rawBytes = await picked.readAsBytes();
+      final dataUri = await compressImageToWebpDataUri(
+        rawBytes,
+        maxWidth: 1080,
+        quality: 75,
+      );
+      final encodedPart = dataUri.split(',').last;
+      final approxBytes = base64Decode(encodedPart).length;
+
+      if (!mounted) return;
+      setState(() {
+        _mediaUri = dataUri;
+        _mediaType = 'image';
+        _mediaSizeKb = (approxBytes / 1024).ceil();
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _errorMsg = 'Gagal memproses gambar: $e');
+    } finally {
+      if (mounted) setState(() => _compressingMedia = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -127,14 +164,128 @@ class _CreatePostSheetState extends State<CreatePostSheet> {
                       minLines: 4,
                     ),
                     const SizedBox(height: 16),
-                    // Media (placeholder)
-                    const Text('Media (Opsional)', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.textSecondary)),
+                    // Media (kompres otomatis ke WebP)
+                    const Text(
+                      'Foto Hidangan / Bukti SOP (Opsional · Otomatis WebP)',
+                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.textSecondary),
+                    ),
                     const SizedBox(height: 8),
-                    OutlinedButton.icon(
-                      onPressed: () {},
-                      icon: const Icon(LucideIcons.image, size: 20),
-                      label: _mediaUri == null ? const Text('Tambah Foto/Video') : Text('Media: ${_mediaUri!.split('/').last}'),
-                      style: OutlinedButton.styleFrom(foregroundColor: AppColors.primary, side: const BorderSide(color: AppColors.primary)),
+                    if (_compressingMedia)
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(vertical: 20),
+                        decoration: BoxDecoration(
+                          color: AppColors.surfaceMuted,
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: AppColors.border),
+                        ),
+                        child: const Column(
+                          children: [
+                            SizedBox(
+                              width: 22,
+                              height: 22,
+                              child: CircularProgressIndicator(strokeWidth: 2.2, color: AppColors.primary),
+                            ),
+                            SizedBox(height: 8),
+                            Text(
+                              'Mengompres gambar ke WebP...',
+                              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textSecondary),
+                            ),
+                          ],
+                        ),
+                      )
+                    else if (_mediaUri != null && _mediaUri!.isNotEmpty) ...[
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(14),
+                        child: Stack(
+                          children: [
+                            PostMediaImage(
+                              uri: _mediaUri!,
+                              height: 180,
+                              width: double.infinity,
+                              fit: BoxFit.cover,
+                            ),
+                            Positioned(
+                              top: 8,
+                              right: 8,
+                              child: InkWell(
+                                onTap: () => setState(() {
+                                  _mediaUri = null;
+                                  _mediaSizeKb = null;
+                                }),
+                                borderRadius: BorderRadius.circular(20),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                                  decoration: BoxDecoration(
+                                    color: Colors.black.withValues(alpha: 0.65),
+                                    borderRadius: BorderRadius.circular(20),
+                                  ),
+                                  child: const Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(LucideIcons.x, size: 13, color: Colors.white),
+                                      SizedBox(width: 4),
+                                      Text('Hapus', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Colors.white)),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                            if (_mediaSizeKb != null)
+                              Positioned(
+                                bottom: 8,
+                                left: 8,
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                  decoration: BoxDecoration(
+                                    color: Colors.black.withValues(alpha: 0.65),
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  child: Text(
+                                    'WebP • $_mediaSizeKb KB',
+                                    style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: Colors.white),
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                    ],
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            onPressed: _compressingMedia || _submitting
+                                ? null
+                                : () => _pickAndCompressImage(ImageSource.gallery),
+                            icon: const Icon(LucideIcons.image, size: 18),
+                            label: Text(_mediaUri == null ? 'Pilih Galeri' : 'Ganti Foto'),
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: AppColors.primaryDark,
+                              side: const BorderSide(color: AppColors.primary),
+                              padding: const EdgeInsets.symmetric(vertical: 12),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            onPressed: _compressingMedia || _submitting
+                                ? null
+                                : () => _pickAndCompressImage(ImageSource.camera),
+                            icon: const Icon(LucideIcons.camera, size: 18),
+                            label: const Text('Kamera'),
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: AppColors.primaryDark,
+                              side: const BorderSide(color: AppColors.primary),
+                              padding: const EdgeInsets.symmetric(vertical: 12),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                     if (_errorMsg != null) ...[
                       const SizedBox(height: 12),

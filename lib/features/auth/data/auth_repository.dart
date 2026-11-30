@@ -10,17 +10,14 @@ class AuthRepository {
   final ApiClient _api;
   final SessionStore _sessionStore;
 
-  static const _allowedRoles = {'validator', 'guest'};
+  static const _allowedRoles = {'validator'};
 
   Future<AuthPayload?> bootstrap() async {
     final stored = await _sessionStore.load();
     if (stored != null) {
       if (stored.isGuest || stored.user.isGuest) {
-        return AuthPayload(
-          user: stored.user,
-          accessToken: stored.token,
-          permissions: stored.permissions,
-        );
+        await _sessionStore.clear();
+        return null;
       }
       _api.accessToken = stored.token;
       try {
@@ -128,23 +125,6 @@ class AuthRepository {
       }
       rethrow;
     }
-  }
-
-  Future<AuthPayload> loginAsGuest() async {
-    const permissions = ['view:scanner', 'view:community'];
-    const token = 'guest-token';
-    await _sessionStore.save(
-      token: token,
-      user: BackendUser.guest,
-      permissions: permissions,
-      isGuest: true,
-    );
-    _api.accessToken = null;
-    return const AuthPayload(
-      user: BackendUser.guest,
-      accessToken: token,
-      permissions: permissions,
-    );
   }
 
   Future<AuthPayload> me() async {

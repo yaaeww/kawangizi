@@ -1,8 +1,8 @@
-import 'dart:io';
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:lucide_icons/lucide_icons.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
 import 'package:kawangizi_mobile/core/network/api_client.dart';
@@ -23,7 +23,7 @@ class _IncidentScreenState extends State<IncidentScreen> {
   final TextEditingController _affectedController = TextEditingController();
   final TextEditingController _arrivalTempController = TextEditingController();
   final TextEditingController _notesController = TextEditingController();
-  final List<File> _evidencePhotos = [];
+  final List<Uint8List> _evidencePhotos = [];
   bool _isSubmitting = false;
   _IncidentTicket? _ticket;
 
@@ -78,8 +78,10 @@ class _IncidentScreenState extends State<IncidentScreen> {
       final picker = ImagePicker();
       final picked = await picker.pickImage(source: source, imageQuality: 85);
       if (picked != null) {
+        final bytes = await picked.readAsBytes();
+        if (!mounted) return;
         setState(() {
-          _evidencePhotos.add(File(picked.path));
+          _evidencePhotos.add(bytes);
         });
       }
     } catch (e) {
@@ -268,7 +270,7 @@ class _IncidentScreenState extends State<IncidentScreen> {
             FeatureHeader(
               title: 'Lapor Insiden',
               onOpenProfile: () {},
-              onExit: () => context.go('/'),
+              onExit: () => context.go('/validator'),
             ),
             Expanded(
               child: SingleChildScrollView(
@@ -419,7 +421,7 @@ class _IncidentScreenState extends State<IncidentScreen> {
                                   children: [
                                     ClipRRect(
                                       borderRadius: BorderRadius.circular(10),
-                                      child: Image.file(
+                                      child: Image.memory(
                                         _evidencePhotos[index],
                                         width: 80,
                                         height: 80,

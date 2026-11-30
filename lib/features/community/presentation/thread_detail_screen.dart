@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:lucide_icons/lucide_icons.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
 import 'package:kawangizi_mobile/core/theme/app_colors.dart';
+import 'package:kawangizi_mobile/core/utils/media_image_helper.dart';
 import 'package:kawangizi_mobile/core/utils/initials.dart';
 import 'package:kawangizi_mobile/features/auth/domain/backend_user.dart';
 import 'package:kawangizi_mobile/features/auth/presentation/auth_controller.dart' show AuthController;
@@ -62,13 +63,16 @@ class _ThreadDetailScreenState extends State<ThreadDetailScreen> {
 
   void _handleDeletePostConfirm(CommunityController controller) {
     controller.deletePost(widget.postId).then((_) {
-      if (mounted) context.go('/community');
+      if (mounted) {
+        context.go('/validator/komunitas');
+      }
     });
   }
 
   void _handleEditPost(CommunityPost post) {
     showModalBottomSheet(
       context: context,
+      useRootNavigator: true,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (sheetCtx) => CreatePostSheet(
@@ -79,15 +83,60 @@ class _ThreadDetailScreenState extends State<ThreadDetailScreen> {
     );
   }
 
+  void _confirmDeleteComment(
+    CommunityController controller,
+    String commentId, {
+    String? replyId,
+  }) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(replyId != null ? 'Hapus Balasan' : 'Hapus Komentar'),
+        content: Text(
+          replyId != null
+              ? 'Yakin ingin menghapus balasan ini?'
+              : 'Yakin ingin menghapus komentar ini?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Batal'),
+          ),
+          TextButton(
+            onPressed: () async {
+              Navigator.pop(ctx);
+              await controller.deleteComment(
+                widget.postId,
+                commentId,
+                replyId: replyId,
+              );
+            },
+            style: TextButton.styleFrom(foregroundColor: AppColors.red),
+            child: const Text('Hapus'),
+          ),
+        ],
+      ),
+    );
+  }
+
   void _showDeleteDialog(CommunityController controller) {
     showDialog(
       context: context,
-      builder: (_) => AlertDialog(
+      builder: (dialogCtx) => AlertDialog(
         title: const Text('Hapus Diskusi'),
         content: const Text('Apakah Anda yakin ingin menghapus diskusi ini? Tindakan ini tidak dapat dibatalkan.'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Batal')),
-          FilledButton(onPressed: () => _handleDeletePostConfirm(controller), child: const Text('Hapus')),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogCtx),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            onPressed: () {
+              Navigator.pop(dialogCtx); // close dialog first
+              _handleDeletePostConfirm(controller);
+            },
+            child: const Text('Hapus'),
+          ),
         ],
       ),
     );
@@ -169,9 +218,16 @@ class _ThreadDetailScreenState extends State<ThreadDetailScreen> {
                           Text(post.title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.text)),
                           const SizedBox(height: 4),
                           Text(post.content, style: const TextStyle(fontSize: 14, color: AppColors.textSecondary, height: 1.5)),
-                          if (post.mediaUri != null) ...[
+                          if (post.mediaUri != null && post.mediaUri!.isNotEmpty) ...[
                             const SizedBox(height: 12),
-                            ClipRRect(borderRadius: BorderRadius.circular(12), child: Image.network(post.mediaUri!, width: double.infinity, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const SizedBox())),
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(12),
+                              child: PostMediaImage(
+                                uri: post.mediaUri!,
+                                width: double.infinity,
+                                fit: BoxFit.cover,
+                              ),
+                            ),
                           ],
                           const SizedBox(height: 12),
                           Row(
@@ -197,63 +253,83 @@ class _ThreadDetailScreenState extends State<ThreadDetailScreen> {
                       itemBuilder: (_, i) => _CommentTile(
                         comment: post.comments[i],
                         postId: widget.postId,
-                        currentUserId: context.read<AuthController>().user?.id,
+                        currentUserId: user?.id,
+                        currentUserName: user?.fullName,
                         onReply: _startReplying,
                         onLike: () => context.read<CommunityController>().toggleLikeComment(widget.postId, post.comments[i].id),
+                        onDelete: () => _confirmDeleteComment(
+                          context.read<CommunityController>(),
+                          post.comments[i].id,
+                        ),
+                        onDeleteReply: (replyId) => _confirmDeleteComment(
+                          context.read<CommunityController>(),
+                          post.comments[i].id,
+                          replyId: replyId,
+                        ),
                       ),
                     ),
-                    const SizedBox(height: 100),
+                    const SizedBox(height: 16),
                   ],
                 ),
               ),
             ),
           ),
-          // Comment input
+          // Comment input positioned cleanly above the floating 4-button nav bar
           Container(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+            margin: EdgeInsets.fromLTRB(
+              12,
+              6,
+              12,
+              MediaQuery.of(context).viewInsets.bottom > 0 ? 12 : 94,
+            ),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             decoration: BoxDecoration(
               color: Colors.white,
-              border: const Border(top: BorderSide(color: AppColors.border)),
-              boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 8, offset: const Offset(0, -2))],
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(color: AppColors.border),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.06),
+                  blurRadius: 12,
+                  offset: const Offset(0, 2),
+                ),
+              ],
             ),
-            child: SafeArea(
-              top: false,
-              child: Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _commentController,
-                      onSubmitted: (_) {
-                        if (user != null) _handleSubmitComment(controller, user);
-                      },
-                      decoration: InputDecoration(
-                        hintText: _replyingTo != null ? 'Balas ke ${_replyingTo!.author}...' : 'Tulis komentar...',
-                        hintStyle: const TextStyle(color: AppColors.textMuted),
-                        filled: true,
-                        fillColor: AppColors.surfaceMuted,
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(24), borderSide: BorderSide.none),
-                        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                        suffixIcon: _replyingTo != null
-                            ? IconButton(icon: const Icon(LucideIcons.x, size: 20), onPressed: _cancelReply)
-                            : null,
-                      ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _commentController,
+                    onSubmitted: (_) {
+                      if (user != null) _handleSubmitComment(controller, user);
+                    },
+                    decoration: InputDecoration(
+                      hintText: _replyingTo != null ? 'Balas ke ${_replyingTo!.author}...' : 'Tulis komentar...',
+                      hintStyle: const TextStyle(color: AppColors.textMuted),
+                      filled: true,
+                      fillColor: AppColors.surfaceMuted,
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(20), borderSide: BorderSide.none),
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                      suffixIcon: _replyingTo != null
+                          ? IconButton(icon: const Icon(LucideIcons.x, size: 18), onPressed: _cancelReply)
+                          : null,
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  FilledButton(
-                    onPressed: _isSubmitting || user == null ? null : () => _handleSubmitComment(controller, user),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: AppColors.primary,
-                      foregroundColor: AppColors.text,
-                      shape: const CircleBorder(),
-                      padding: const EdgeInsets.all(14),
-                    ),
-                    child: _isSubmitting
-                        ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                        : const Icon(LucideIcons.send, size: 20),
+                ),
+                const SizedBox(width: 8),
+                FilledButton(
+                  onPressed: _isSubmitting || user == null ? null : () => _handleSubmitComment(controller, user),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppColors.primary,
+                    foregroundColor: AppColors.text,
+                    shape: const CircleBorder(),
+                    padding: const EdgeInsets.all(13),
                   ),
-                ],
-              ),
+                  child: _isSubmitting
+                      ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                      : const Icon(LucideIcons.send, size: 18),
+                ),
+              ],
             ),
           ),
         ],
@@ -293,19 +369,28 @@ class _CommentTile extends StatelessWidget {
     required this.comment,
     required this.postId,
     required this.currentUserId,
+    required this.currentUserName,
     required this.onReply,
     required this.onLike,
+    required this.onDelete,
+    required this.onDeleteReply,
   });
 
   final CommunityComment comment;
   final String postId;
   final String? currentUserId;
+  final String? currentUserName;
   final ValueChanged<CommunityComment> onReply;
   final VoidCallback onLike;
+  final VoidCallback onDelete;
+  final ValueChanged<String> onDeleteReply;
 
   @override
   Widget build(BuildContext context) {
-    final isOwner = currentUserId == comment.authorId;
+    final isOwner = (currentUserId != null && currentUserId == comment.authorId) ||
+        (currentUserName != null &&
+            currentUserName!.isNotEmpty &&
+            comment.author == currentUserName);
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
       padding: const EdgeInsets.all(12),
@@ -327,7 +412,13 @@ class _CommentTile extends StatelessWidget {
                 ),
               ),
               PopupMenuButton<String>(
-                onSelected: (value) {},
+                onSelected: (value) {
+                  if (value == 'reply') {
+                    onReply(comment);
+                  } else if (value == 'delete') {
+                    onDelete();
+                  }
+                },
                 itemBuilder: (_) => [
                   const PopupMenuItem(value: 'reply', child: Row(children: [Icon(LucideIcons.reply, size: 18), SizedBox(width: 8), Text('Balas')])),
                   if (isOwner) const PopupMenuItem(value: 'delete', child: Row(children: [Icon(LucideIcons.trash2, size: 18, color: AppColors.red), SizedBox(width: 8), Text('Hapus', style: TextStyle(color: AppColors.red))])),
@@ -347,7 +438,16 @@ class _CommentTile extends StatelessWidget {
           ),
           if (comment.replies.isNotEmpty) ...[
             const SizedBox(height: 8),
-            ...comment.replies.map((r) => _ReplyTile(reply: r, postId: postId, onLike: () => context.read<CommunityController>().toggleLikeComment(postId, comment.id))),
+            ...comment.replies.map(
+              (r) => _ReplyTile(
+                reply: r,
+                postId: postId,
+                currentUserId: currentUserId,
+                currentUserName: currentUserName,
+                onLike: () => context.read<CommunityController>().toggleLikeComment(postId, comment.id),
+                onDelete: () => onDeleteReply(r.id),
+              ),
+            ),
           ],
         ],
       ),
@@ -356,13 +456,27 @@ class _CommentTile extends StatelessWidget {
 }
 
 class _ReplyTile extends StatelessWidget {
-  const _ReplyTile({required this.reply, required this.postId, required this.onLike});
+  const _ReplyTile({
+    required this.reply,
+    required this.postId,
+    required this.currentUserId,
+    required this.currentUserName,
+    required this.onLike,
+    required this.onDelete,
+  });
   final CommunityCommentReply reply;
   final String postId;
+  final String? currentUserId;
+  final String? currentUserName;
   final VoidCallback onLike;
+  final VoidCallback onDelete;
 
   @override
   Widget build(BuildContext context) {
+    final isOwner = (currentUserId != null && currentUserId == reply.authorId) ||
+        (currentUserName != null &&
+            currentUserName!.isNotEmpty &&
+            reply.author == currentUserName);
     return Container(
       margin: const EdgeInsets.only(left: 48, top: 8),
       padding: const EdgeInsets.all(12),
@@ -375,6 +489,14 @@ class _ReplyTile extends StatelessWidget {
               CircleAvatar(radius: 14, backgroundColor: AppColors.primarySoft, child: Text(getInitials(reply.author), style: const TextStyle(color: AppColors.primaryDark, fontWeight: FontWeight.w800, fontSize: 10))),
               const SizedBox(width: 8),
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(reply.author, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.text)), Text('${reply.school} • ${reply.timeAgo}', style: const TextStyle(fontSize: 9, color: AppColors.textSecondary))])),
+              if (isOwner)
+                IconButton(
+                  onPressed: onDelete,
+                  icon: const Icon(LucideIcons.trash2, size: 15, color: AppColors.red),
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+                  tooltip: 'Hapus balasan',
+                ),
             ],
           ),
           const SizedBox(height: 4),

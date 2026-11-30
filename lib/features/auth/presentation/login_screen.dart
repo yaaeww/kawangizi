@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:lucide_icons/lucide_icons.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
 import 'package:kawangizi_mobile/core/network/api_client.dart';
@@ -18,10 +18,6 @@ class _LoginScreenState extends State<LoginScreen> {
   final _passwordController = TextEditingController();
   String? _error;
   bool _submitting = false;
-
-  static const _demo = [
-    {'label': 'Validator', 'email': 'validator@sdn01menteng.sch.id', 'password': 'Validator123!'},
-  ];
 
   @override
   void dispose() {
@@ -44,12 +40,6 @@ class _LoginScreenState extends State<LoginScreen> {
     } finally {
       if (mounted) setState(() => _submitting = false);
     }
-  }
-
-  void _fillDemo(Map<String, String> demo) {
-    _emailController.text = demo['email']!;
-    _passwordController.text = demo['password']!;
-    setState(() => _error = null);
   }
 
   @override
@@ -206,40 +196,6 @@ class _LoginScreenState extends State<LoginScreen> {
                                           fontWeight: FontWeight.w800,
                                         ),
                                       ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 24),
-                    Card(
-                      elevation: 1,
-                      shadowColor: Colors.black.withValues(alpha: 0.04),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(24),
-                      ),
-                      child: Padding(
-                        padding: const EdgeInsets.all(20),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Text(
-                              'Akun demo',
-                              style: TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w700,
-                                color: Color(0xFF1E293B),
-                              ),
-                            ),
-                            const SizedBox(height: 12),
-                            ..._demo.map(
-                              (d) => ListTile(
-                                contentPadding: EdgeInsets.zero,
-                                onTap: () => _fillDemo(d),
-                                leading: const Icon(LucideIcons.userCheck, color: Color(0xFF64748B)),
-                                title: Text(d['label']!, style: const TextStyle(fontWeight: FontWeight.w600)),
-                                subtitle: Text(d['email']!, style: const TextStyle(fontSize: 13, color: Color(0xFF64748B))),
                               ),
                             ),
                           ],

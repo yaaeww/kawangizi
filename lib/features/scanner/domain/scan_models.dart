@@ -2,6 +2,66 @@ enum ScanMode { kelayakan, nutrisi }
 
 enum Verdict { layak, waspada, ditolak }
 
+/// Satu bahan menu yang diinput pengguna (nama + gramatur) untuk dihitung
+/// makronutrisinya oleh backend dari dataset gizi nasional.
+class ScanIngredient {
+  const ScanIngredient({required this.name, required this.grams});
+
+  final String name;
+  final double grams;
+
+  String get payload =>
+      '$name:${grams == grams.roundToDouble() ? grams.toInt() : grams}';
+}
+
+/// Saran bahan makanan dari GET /api/nutrition/items.
+class NutritionItemSuggestion {
+  const NutritionItemSuggestion({required this.name, this.calories = 0});
+
+  final String name;
+  final double calories;
+
+  factory NutritionItemSuggestion.fromJson(Map<String, dynamic> json) {
+    return NutritionItemSuggestion(
+      name: json['name']?.toString() ?? '',
+      calories: (json['calories'] as num?)?.toDouble() ?? 0,
+    );
+  }
+}
+
+/// Satu baris hasil pencocokan bahan ke dataset gizi (field `nutrition`).
+class ScanNutritionEntry {
+  const ScanNutritionEntry({
+    required this.name,
+    required this.matchedTo,
+    required this.weightG,
+    required this.energy,
+    required this.protein,
+    required this.carbs,
+    required this.fat,
+  });
+
+  final String name;
+  final String matchedTo;
+  final double weightG;
+  final double energy;
+  final double protein;
+  final double carbs;
+  final double fat;
+
+  factory ScanNutritionEntry.fromJson(Map<String, dynamic> json) {
+    return ScanNutritionEntry(
+      name: json['name']?.toString() ?? '',
+      matchedTo: json['matchedTo']?.toString() ?? '',
+      weightG: (json['weightG'] as num?)?.toDouble() ?? 0,
+      energy: (json['energy'] as num?)?.toDouble() ?? 0,
+      protein: (json['protein'] as num?)?.toDouble() ?? 0,
+      carbs: (json['carbs'] as num?)?.toDouble() ?? 0,
+      fat: (json['fat'] as num?)?.toDouble() ?? 0,
+    );
+  }
+}
+
 class ScanCheck {
   const ScanCheck({required this.label, required this.ok, required this.note});
   final String label;
@@ -80,6 +140,36 @@ class ScanBatchInfo {
   final Macros? macros;
 }
 
+class SpoilageInfo {
+  const SpoilageInfo({
+    required this.className,
+    required this.displayName,
+    this.category,
+    this.storageTemperature,
+    this.maxFridgeDays = 0,
+    this.maxFreezerMonths = 0,
+    this.visualSigns,
+    this.odorSigns,
+    this.risk,
+    this.guideline,
+  });
+
+  final String className;
+  final String displayName;
+  final String? category;
+  final String? storageTemperature;
+  final double maxFridgeDays;
+  final double maxFreezerMonths;
+  final String? visualSigns;
+  final String? odorSigns;
+  final String? risk;
+  final String? guideline;
+
+  String get label => displayName.trim().isNotEmpty
+      ? displayName.trim()
+      : className.replaceAll('_', ' ');
+}
+
 class KelayakanReport {
   const KelayakanReport({
     required this.namaHidangan,
@@ -88,6 +178,7 @@ class KelayakanReport {
     required this.indikatorVisual,
     this.peringatanKeamanan,
     required this.rekomendasi,
+    this.spoilageItems = const [],
   });
   final String namaHidangan;
   final String statusKelayakan;
@@ -95,6 +186,7 @@ class KelayakanReport {
   final List<String> indikatorVisual;
   final String? peringatanKeamanan;
   final String rekomendasi;
+  final List<SpoilageInfo> spoilageItems;
 }
 
 class NutrisiBahan {
@@ -193,13 +285,15 @@ class ScanResult {
     this.macros,
     this.nutrition,
     this.nutritionNote,
+    this.spoilage = const [],
+    this.spoilageNote,
     this.rating,
     this.feedback,
     this.note,
     this.aiClass = 'tray_lengkap',
     this.aiConfidence = 0.95,
     this.aiLatencyMs,
-    this.scanMode = ScanMode.nutrisi,
+    this.scanMode = ScanMode.kelayakan,
     this.duplicateImage,
     this.kelayakan,
     this.nutrisi,
@@ -226,8 +320,10 @@ class ScanResult {
   final List<ScanCheck> checks;
   final List<CompartmentMatch>? compartments;
   final Macros? macros;
-  final List<dynamic>? nutrition;
+  final List<ScanNutritionEntry>? nutrition;
   final String? nutritionNote;
+  final List<SpoilageInfo> spoilage;
+  final String? spoilageNote;
   final int? rating;
   final String? feedback;
   final String? note;
@@ -296,4 +392,80 @@ class QrVerdict {
   final bool valid;
   final List<QrCheck> checks;
   final List<String> failures;
+}
+
+class RecentScanItem {
+  const RecentScanItem({
+    required this.id,
+    required this.boxId,
+    required this.qrToken,
+    required this.batchId,
+    required this.imageRef,
+    required this.aiClass,
+    required this.aiConfidence,
+    required this.visualScore,
+    this.holdingTempC,
+    this.releaseTempC,
+    required this.verdict,
+    required this.reason,
+    required this.createdAt,
+    required this.menuName,
+    required this.menuClass,
+    required this.menuDisplay,
+    required this.scanMode,
+    this.kelayakan,
+    this.nutrisi,
+  });
+
+  final String id;
+  final String boxId;
+  final String qrToken;
+  final String batchId;
+  final String imageRef;
+  final String aiClass;
+  final double aiConfidence;
+  final double visualScore;
+  final double? holdingTempC;
+  final double? releaseTempC;
+  final Verdict verdict;
+  final String reason;
+  final DateTime createdAt;
+  final String menuName;
+  final String menuClass;
+  final String menuDisplay;
+  final ScanMode scanMode;
+  final KelayakanReport? kelayakan;
+  final NutrisiReport? nutrisi;
+
+  String get displayTitle {
+    if (menuName.trim().isNotEmpty) return menuName.trim();
+    if (menuDisplay.trim().isNotEmpty) return menuDisplay.trim();
+    if (menuClass.trim().isNotEmpty) return menuClass.replaceAll('_', ' ');
+    return 'Nasi & Lauk Nutrisi';
+  }
+
+  ScanResult toScanResult() {
+    return ScanResult(
+      id: id,
+      boxId: boxId,
+      qrToken: qrToken,
+      batchId: batchId.isEmpty ? null : batchId,
+      menuName: menuName.isEmpty ? null : menuName,
+      menuClass: menuClass.isEmpty ? null : menuClass,
+      menuDisplay: menuDisplay.isEmpty ? null : menuDisplay,
+      scannedAt: createdAt.toIso8601String(),
+      score: visualScore,
+      verdict: verdict,
+      verdictLabel: '',
+      releaseTemp: releaseTempC ?? 0,
+      holdTemp: holdingTempC ?? 0,
+      checks: const [],
+      note: reason.isEmpty ? null : reason,
+      aiClass: aiClass,
+      aiConfidence: aiConfidence,
+      scanMode: scanMode,
+      kelayakan: kelayakan,
+      nutrisi: nutrisi,
+    );
+  }
 }
