@@ -123,6 +123,36 @@ class AuthRepository {
         );
         return demoPayload;
       }
+      if (email.trim() == 'validator@sdn01gondangdia.sch.id' &&
+          password == 'Validator123!') {
+        const demoUser = BackendUser(
+          id: 'usr-validator-003',
+          fullName: 'Ahmad Fauzi, M.Pd. (Validator)',
+          email: 'validator@sdn01gondangdia.sch.id',
+          role: 'validator',
+          schoolName: 'SDN Gondangdia 01',
+          npsn: '20101456',
+          sppgId: 'SPPG-JKT-01',
+        );
+        final demoPayload = AuthPayload(
+          user: demoUser,
+          accessToken: 'demo-validator-gondangdia-token',
+          permissions: [
+            'validate:scan',
+            'view:community',
+            'create:post',
+            'create:handover',
+          ],
+        );
+        _api.accessToken = demoPayload.accessToken;
+        await _sessionStore.save(
+          token: demoPayload.accessToken!,
+          user: demoPayload.user,
+          permissions: demoPayload.permissions,
+          isGuest: false,
+        );
+        return demoPayload;
+      }
       rethrow;
     }
   }
