@@ -9,6 +9,7 @@ class LocalStore {
 
   static const forumKey = 'forum_posts';
   static const legacyForumKey = '@kawangizi_community_posts';
+  static const baseUrlKey = 'api_base_url';
 
   Future<SharedPreferences> get _preferences async =>
       _prefs ??= await SharedPreferences.getInstance();

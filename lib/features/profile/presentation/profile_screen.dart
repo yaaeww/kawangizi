@@ -7,6 +7,7 @@ import 'package:kawangizi_mobile/core/theme/app_colors.dart';
 import 'package:kawangizi_mobile/core/utils/initials.dart';
 import 'package:kawangizi_mobile/shared/widgets/feature_header.dart';
 import 'package:kawangizi_mobile/features/auth/presentation/auth_controller.dart';
+import 'package:kawangizi_mobile/core/network/api_config.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -210,10 +211,37 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               _InfoRow(icon: LucideIcons.shield, label: 'NPSN', value: user?.npsn ?? '20101234'),
                               _InfoRow(icon: LucideIcons.userCheck, label: 'Dapur SPPG Mitra', value: user?.sppgId ?? 'SPPG Menteng Jaya (Dapur #04)'),
                             ],
+),
                           ),
-                        ),
-                        const SizedBox(height: 24),
-                        // Logout button
+                          const SizedBox(height: 24),
+                          // Server settings section
+                          Container(
+                            margin: const EdgeInsets.symmetric(horizontal: 16),
+                            padding: const EdgeInsets.all(16),
+                            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.border)),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    const Text('Pengaturan Server', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AppColors.text)),
+                                    Tooltip(
+                                      message: 'Ganti alamat backend tanpa reinstall aplikasi',
+                                      child: Icon(LucideIcons.info, size: 18, color: AppColors.textSecondary),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 8),
+                                _ServerUrlRow(
+                                  currentUrl: ApiConfig.baseUrl,
+                                  onChanged: _showServerUrlDialog,
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 24),
+                          // Logout button
                         Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 16),
                           child: SizedBox(
@@ -252,14 +280,107 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
+  void _showServerUrlDialog() {
+    final controller = TextEditingController(text: ApiConfig.baseUrl);
+    final messenger = ScaffoldMessenger.of(context);
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Alamat Server Backend'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            TextField(
+              controller: controller,
+              decoration: const InputDecoration(
+                labelText: 'Base URL',
+                hintText: 'http://192.168.100.178:8080',
+                border: OutlineInputBorder(),
+                prefixIcon: Icon(LucideIcons.server),
+              ),
+              keyboardType: TextInputType.url,
+              autofocus: true,
+            ),
+            const SizedBox(height: 12),
+            Text(
+              'Contoh: http://192.168.100.178:8080 atau https://api.domain.com',
+              style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            onPressed: () async {
+              final url = controller.text.trim();
+              if (url.isNotEmpty) {
+                await ApiConfig.setBaseUrl(url);
+                if (mounted) {
+                  Navigator.pop(ctx);
+                  setState(() {});
+                  messenger.showSnackBar(
+                    SnackBar(content: Text('Server diubah ke: $url'), backgroundColor: AppColors.primary),
+                  );
+                }
+              }
+            },
+            child: const Text('Simpan'),
+          ),
+        ],
+      ),
+    );
+  }
+
   Future<void> _confirmLogout() async {
     setState(() => _isLoggingOut = true);
     try {
       await context.read<AuthController>().logout();
       if (mounted) context.go('/welcome');
-    } finally {
+} finally {
       if (mounted) setState(() => _isLoggingOut = false);
     }
+  }
+}
+
+class _ServerUrlRow extends StatelessWidget {
+  const _ServerUrlRow({required this.currentUrl, required this.onChanged});
+  final String currentUrl;
+  final VoidCallback onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onChanged,
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: AppColors.background,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: AppColors.border),
+        ),
+        child: Row(
+          children: [
+            Icon(LucideIcons.server, size: 20, color: AppColors.primary),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('Alamat Server Saat Ini', style: TextStyle(fontSize: 12, color: AppColors.textSecondary, fontWeight: FontWeight.w500)),
+                  Text(currentUrl, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.text)),
+                ],
+              ),
+            ),
+            Icon(LucideIcons.chevronRight, size: 20, color: AppColors.textSecondary),
+          ],
+        ),
+      ),
+    );
   }
 }
 
