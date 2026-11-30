@@ -3,7 +3,11 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class LocalStore {
-  LocalStore({SharedPreferences? preferences}) : _prefs = preferences;
+  LocalStore._({SharedPreferences? preferences}) : _prefs = preferences;
+
+  static final LocalStore _instance = LocalStore._();
+
+  static LocalStore get instance => _instance;
 
   SharedPreferences? _prefs;
 
@@ -49,4 +53,18 @@ class LocalStore {
     await prefs.setString(key, raw);
     if (key == forumKey) await prefs.setString(legacyForumKey, raw);
   }
+
+  // Base URL methods - static for easy access
+  static Future<String?> getBaseUrl() async => await instance.getString(baseUrlKey);
+
+  static Future<void> setBaseUrl(String url) async => await instance.setString(baseUrlKey, url);
+
+  static Future<void> clearBaseUrl() async => await instance.remove(baseUrlKey);
+
+  // Synchronous accessor for cached value (call after initialize)
+  static String? _cachedBaseUrl;
+
+  static String? getBaseUrlSync() => _cachedBaseUrl;
+
+  static void setCachedBaseUrl(String? url) => _cachedBaseUrl = url;
 }

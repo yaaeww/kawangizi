@@ -57,7 +57,7 @@ class _KawangiziAppState extends State<KawangiziApp> {
   Future<_AppServices> _initServices() async {
     final api = await ApiClient.create();
     final sessionStore = SessionStore();
-    final localStore = LocalStore();
+    final localStore = LocalStore.instance;
     final authRepository = AuthRepository(api: api, sessionStore: sessionStore);
     final scanRepository = ScanRepository(api: api);
     final forumRepository = ForumRepository(api: api, localStore: localStore);
